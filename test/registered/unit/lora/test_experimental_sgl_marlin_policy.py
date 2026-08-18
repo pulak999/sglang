@@ -38,10 +38,20 @@ def _validate_server(**overrides):
         elastic_ep_rejoin=False,
     )
     server_args.update(overrides)
-    return validate_experimental_sgl_marlin_server_args(
-        types.SimpleNamespace(**server_args),
-        types.SimpleNamespace(ep_size=4, moe_a2a_backend="none"),
+    from sglang.srt.runtime_context import get_context
+
+    # The LoRA switch is a bag leaf; the rest of the stand-in stays as it is.
+    override = get_context().override_server_args(
+        enable_lora=server_args["enable_lora"]
     )
+    override.install()
+    try:
+        return validate_experimental_sgl_marlin_server_args(
+            types.SimpleNamespace(**server_args),
+            types.SimpleNamespace(ep_size=4, moe_a2a_backend="none"),
+        )
+    finally:
+        override.restore()
 
 
 @pytest.mark.parametrize(
